@@ -35,16 +35,19 @@ test("flags missing nodejs_compat, stale compatibility_date, DO missing migratio
   assert.ok(codes.includes("OBSERVABILITY_DISABLED"));
 });
 
-test("flags NEXT_PUBLIC service role leak and unbounded fetch", () => {
+test("flags NEXT_PUBLIC service role leak, unbounded fetch, and wildcard CORS with credentials", () => {
   const result = runLocalSecurityAudit(`
     const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE;
     await fetch("https://api.example.com/data");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
   `);
 
   assert.equal(result.riskLevel, "critical");
   const codes = result.findings.map((f) => f.code);
   assert.ok(codes.includes("CLIENT_EXPOSED_SERVICE_ROLE"));
   assert.ok(codes.includes("UNBOUNDED_FETCH_NO_TIMEOUT"));
+  assert.ok(codes.includes("CORS_WILDCARD_CREDENTIALS"));
 });
 
 test("passes hardened SQL & wrangler configuration", () => {
