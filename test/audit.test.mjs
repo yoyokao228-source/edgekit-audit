@@ -2,32 +2,49 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runLocalSecurityAudit } from "../src/audit.mjs";
 
-test("flags missing RLS, security_invoker views, and FK index gaps", () => {
+test("flags missing RLS, permissive USING (true) policy, security_invoker views, and FK index gaps", () => {
   const result = runLocalSecurityAudit(`
     create table public.invoices (id uuid primary key, user_id uuid references auth.users(id));
     create view public.v_invoices as select * from public.invoices;
+    create policy "open_all" on public.invoices for all to authenticated using (true);
   `);
 
   assert.equal(result.riskLevel, "critical");
   assert.ok(result.score < 50);
   const codes = result.findings.map((f) => f.code);
   assert.ok(codes.includes("MISSING_RLS"));
+  assert.ok(codes.includes("PERMISSIVE_RLS_USING_TRUE"));
   assert.ok(codes.includes("VIEW_BYPASSES_RLS"));
   assert.ok(codes.includes("UNINDEXED_FOREIGN_KEY"));
   assert.ok(result.starterPatch.includes("ENABLE ROW LEVEL SECURITY"));
 });
 
-test("flags missing nodejs_compat and observability.traces in wrangler.jsonc", () => {
+test("flags missing nodejs_compat, stale compatibility_date, DO missing migration, and observability gaps", () => {
   const result = runLocalSecurityAudit(`{
     "name": "edge-api",
     "main": "src/index.ts",
-    "compatibility_date": "2026-01-15"
+    "compatibility_date": "2024-01-15",
+    "durable_objects": { "bindings": [{ "name": "AGENT", "class_name": "MyAgent" }] }
   }`);
 
-  assert.equal(result.riskLevel, "warning");
+  assert.equal(result.riskLevel, "critical");
   const codes = result.findings.map((f) => f.code);
   assert.ok(codes.includes("MISSING_NODEJS_COMPAT"));
+  assert.ok(codes.includes("STALE_COMPATIBILITY_DATE"));
+  assert.ok(codes.includes("DO_MISSING_MIGRATION"));
   assert.ok(codes.includes("OBSERVABILITY_DISABLED"));
+});
+
+test("flags NEXT_PUBLIC service role leak and unbounded fetch", () => {
+  const result = runLocalSecurityAudit(`
+    const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE;
+    await fetch("https://api.example.com/data");
+  `);
+
+  assert.equal(result.riskLevel, "critical");
+  const codes = result.findings.map((f) => f.code);
+  assert.ok(codes.includes("CLIENT_EXPOSED_SERVICE_ROLE"));
+  assert.ok(codes.includes("UNBOUNDED_FETCH_NO_TIMEOUT"));
 });
 
 test("passes hardened SQL & wrangler configuration", () => {
