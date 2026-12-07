@@ -55,6 +55,20 @@ jobs:
           files: "wrangler.jsonc supabase/migrations"
 ```
 
+## Remote MCP Server (Cursor / Claude Code / Antigravity)
+
+Add EdgeKit directly into your AI coding assistant's MCP config to run the 15 security rules or live HTTPS header audits before shipping:
+
+```json
+{
+  "mcpServers": {
+    "edgekit-security": {
+      "url": "https://self-sustaining-ai-core.yoyokao228.workers.dev/mcp"
+    }
+  }
+}
+```
+
 ## Browser Version & Production Fix Templates
 
 - **Free Client-Side Auditor & AI Fix Preview**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor
