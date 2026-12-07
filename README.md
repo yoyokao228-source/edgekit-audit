@@ -37,6 +37,9 @@ npx github:yoyokao228-source/edgekit-audit wrangler.jsonc --json
 # Optional: scan live deployed HTTPS security headers (HSTS, CSP, nosniff, CORS) + get README badge
 npx github:yoyokao228-source/edgekit-audit --probe https://your-app.com
 
+# Optional: generate hardened Postgres 17+ RLS SQL + covering B-tree index locally
+npx github:yoyokao228-source/edgekit-audit --rls public.invoices --pattern user_owned
+
 # Optional: generate a 1st-table custom remediation preview with Workers AI
 npx github:yoyokao228-source/edgekit-audit supabase/migrations/001.sql --ai-fix
 ```
