@@ -37,6 +37,9 @@ npx github:yoyokao228-source/edgekit-audit wrangler.jsonc --json
 # Optional: scan live deployed HTTPS security headers (HSTS, CSP, nosniff, CORS) + get README badge
 npx github:yoyokao228-source/edgekit-audit --probe https://your-app.com
 
+# Optional: audit /llms.txt, robots.txt AI crawler rules, /mcp & exposed /.env or /.git leaks
+npx github:yoyokao228-source/edgekit-audit --ai-readiness https://your-app.com
+
 # Optional: generate hardened Postgres 17+ RLS SQL + covering B-tree index locally
 npx github:yoyokao228-source/edgekit-audit --rls public.invoices --pattern user_owned
 
@@ -84,6 +87,7 @@ Add EdgeKit directly into your AI coding assistant's MCP config to run the 15 se
 - **Free CSP, HSTS & CORS Policy Generator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/csp-generator
 - **Free HMAC-SHA256 Webhook Signature Debugger**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/webhook-debugger
 - **Free AI Agent Token Burn Calculator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/llm-cost-calculator
+- **Free AI Agent Readiness & Dotfile Leak Scanner**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/ai-readiness
 - **Postgres RLS & Multi-Tenant Migration Template ($15)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/postgres-rls-multi-tenant-migration-template-for
 - **CI/CD & Cloudflare Workers Observability Checklist ($15)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/ci-cd-cloudflare-workers-observability-checklist
 - **All-in-One Serverless & Supabase Production Bundle ($39)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/all-in-one-serverless-supabase-bundle
