@@ -17,7 +17,12 @@ export function runLocalSecurityAudit(rawInput) {
   let sqlHits = 0;
   let workerHits = 0;
 
-  if (/(sk-[a-z0-9]{16,}|sb_secret_[a-z0-9_-]{12,}|ghp_[a-z0-9]{16,}|aiza[0-9a-z_-]{20,})/i.test(raw)) {
+  // 1. Secret & credential exposure rules
+  if (
+    /(sk-[a-z0-9]{16,}|sb_secret_[a-z0-9_-]{12,}|ghp_[a-z0-9]{16,}|github_pat_[a-z0-9_]{20,}|aiza[0-9a-z_-]{20,})/i.test(
+      raw,
+    )
+  ) {
     workerHits++;
     findings.push({
       severity: "crit",
@@ -27,6 +32,20 @@ export function runLocalSecurityAudit(rawInput) {
     });
   }
 
+  if (
+    /(next_public|vite|public)_[a-z0-9_]*(service_role|secret_key)/i.test(raw) ||
+    lower.includes("supabase.auth.admin")
+  ) {
+    workerHits++;
+    findings.push({
+      severity: "crit",
+      code: "CLIENT_EXPOSED_SERVICE_ROLE",
+      title: "Admin/service_role credential risk in frontend or public prefix",
+      fix: "Never expose service_role or auth.admin calls under NEXT_PUBLIC_/VITE_ prefixes; keep them strictly server-side.",
+    });
+  }
+
+  // 2. Cloudflare Workers & Wrangler rules
   if (lower.includes("compatibility_date") || lower.includes("durable_objects") || lower.includes("main")) {
     if (!lower.includes("nodejs_compat")) {
       workerHits++;
@@ -37,6 +56,16 @@ export function runLocalSecurityAudit(rawInput) {
         fix: 'Add "compatibility_flags": ["nodejs_compat"] in wrangler.jsonc.',
       });
       patches.push('"compatibility_flags": ["nodejs_compat"]');
+    }
+    const compatMatch = /compatibility_date["']?\s*[:=]\s*["'](\d{4})-\d{2}-\d{2}["']/i.exec(raw);
+    if (compatMatch && Number(compatMatch[1]) < 2025) {
+      workerHits++;
+      findings.push({
+        severity: "warn",
+        code: "STALE_COMPATIBILITY_DATE",
+        title: "Outdated wrangler compatibility_date (< 2025)",
+        fix: 'Bump compatibility_date to a recent 2025/2026 date (e.g. "2026-01-15") after running runtime tests.',
+      });
     }
     if (!lower.includes("observability")) {
       workerHits++;
@@ -58,6 +87,15 @@ export function runLocalSecurityAudit(rawInput) {
         fix: "Top-level observability.enabled alone does not enable distributed tracing.",
       });
     }
+    if (lower.includes("durable_objects") && !lower.includes("migrations")) {
+      workerHits++;
+      findings.push({
+        severity: "crit",
+        code: "DO_MISSING_MIGRATION",
+        title: "Durable Object binding missing migrations block",
+        fix: 'Add a "migrations": [{ "tag": "v1", "new_sqlite_classes": ["YourDO"] }] block in wrangler.jsonc.',
+      });
+    }
     if (lower.includes("experimentaldecorators")) {
       workerHits++;
       findings.push({
@@ -69,7 +107,23 @@ export function runLocalSecurityAudit(rawInput) {
     }
   }
 
-  if (lower.includes("create table") || lower.includes("create policy") || lower.includes("create view")) {
+  if (/\bfetch\s*\(/.test(raw) && !lower.includes("abortsignal") && !lower.includes("signal:")) {
+    workerHits++;
+    findings.push({
+      severity: "warn",
+      code: "UNBOUNDED_FETCH_NO_TIMEOUT",
+      title: "Outbound fetch() without AbortSignal.timeout()",
+      fix: "Pass { signal: AbortSignal.timeout(5000) } so stalled upstreams cannot exhaust isolate concurrency.",
+    });
+  }
+
+  // 3. Supabase / PostgreSQL RLS & performance rules
+  if (
+    lower.includes("create table") ||
+    lower.includes("create policy") ||
+    lower.includes("create view") ||
+    lower.includes("grant all")
+  ) {
     if (lower.includes("create table") && !lower.includes("enable row level security")) {
       sqlHits++;
       const tMatch = /create\s+table\s+(?:if\s+not\s+exists\s+)?([a-z0-9_.]+)/i.exec(raw);
@@ -83,6 +137,28 @@ export function runLocalSecurityAudit(rawInput) {
       patches.push(
         `ALTER TABLE ${tbl} ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "owner_select" ON ${tbl} FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);`,
       );
+    }
+    if (
+      lower.includes("create policy") &&
+      /(using|with\s+check)\s*\(\s*true\s*\)/i.test(raw) &&
+      !/to\s+service_role/i.test(raw)
+    ) {
+      sqlHits++;
+      findings.push({
+        severity: "crit",
+        code: "PERMISSIVE_RLS_USING_TRUE",
+        title: "Overly permissive RLS policy with USING (true) / WITH CHECK (true)",
+        fix: "Scope policies to (select auth.uid()) = owner_id or restrict service-only policies explicitly TO service_role.",
+      });
+    }
+    if (/grant\s+all\s+.*\s+to\s+(anon|public)\b/i.test(raw)) {
+      sqlHits++;
+      findings.push({
+        severity: "crit",
+        code: "ANON_BROAD_GRANT",
+        title: "Broad GRANT ALL assigned to anon/public role",
+        fix: "REVOKE ALL privileges from anon/public and grant only minimum required access via authenticated RLS policies.",
+      });
     }
     if (lower.includes("create view") && !lower.includes("security_invoker")) {
       sqlHits++;
@@ -147,7 +223,7 @@ export function runLocalSecurityAudit(rawInput) {
       severity: "ok",
       code: "PASS",
       title: "No common misconfigurations detected",
-      fix: "Your snippet passed all automated static rules.",
+      fix: "Your snippet passed all 15 automated static rules.",
     });
   }
 
