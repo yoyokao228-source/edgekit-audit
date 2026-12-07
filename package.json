@@ -1,0 +1,30 @@
+{
+  "name": "edgekit-audit",
+  "version": "1.0.0",
+  "description": "Zero-dependency security, RLS, and observability linter for Cloudflare Workers (wrangler.jsonc) and Supabase Postgres migrations.",
+  "type": "module",
+  "bin": {
+    "edgekit-audit": "./bin/edgekit-audit.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/audit.test.mjs"
+  },
+  "keywords": [
+    "cloudflare-workers",
+    "supabase",
+    "postgres",
+    "rls",
+    "security",
+    "linter",
+    "wrangler"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yoyokao228-source/edgekit-audit.git"
+  },
+  "homepage": "https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor"
+}
