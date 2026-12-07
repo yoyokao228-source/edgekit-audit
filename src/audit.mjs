@@ -213,6 +213,20 @@ export function runLocalSecurityAudit(rawInput) {
     }
   }
 
+  if (
+    lower.includes("access-control-allow-origin") &&
+    lower.includes("*") &&
+    (lower.includes("allow-credentials") || /credentials\s*:\s*true/.test(lower))
+  ) {
+    workerHits++;
+    findings.push({
+      severity: "crit",
+      code: "CORS_WILDCARD_CREDENTIALS",
+      title: "Wildcard CORS (*) combined with credentials",
+      fix: "Replace Access-Control-Allow-Origin: * with an explicit origin allowlist.",
+    });
+  }
+
   let penalty = 0;
   for (const f of findings) {
     penalty += f.severity === "crit" ? 25 : f.severity === "warn" ? 10 : 0;
@@ -223,7 +237,7 @@ export function runLocalSecurityAudit(rawInput) {
       severity: "ok",
       code: "PASS",
       title: "No common misconfigurations detected",
-      fix: "Your snippet passed all 15 automated static rules.",
+      fix: "Your snippet passed all 16 automated static rules.",
     });
   }
 
