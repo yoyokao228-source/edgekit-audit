@@ -1,13 +1,28 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { runLocalSecurityAudit } from "../src/audit.mjs";
+import { generatePostgresRlsSql, runLocalSecurityAudit } from "../src/audit.mjs";
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
-const probeFlagIdx = args.indexOf("--probe");
-const probeUrl = probeFlagIdx !== -1 ? args[probeFlagIdx + 1] : null;
-const targets = args.filter((a, idx) => !a.startsWith("--") && (probeFlagIdx === -1 || idx !== probeFlagIdx + 1));
+function readFlagValue(flagName) {
+  const idx = args.indexOf(flagName);
+  return idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith("--") ? args[idx + 1] : null;
+}
+
+const probeUrl = readFlagValue("--probe");
+const rlsTable = readFlagValue("--rls");
+const rlsPattern = readFlagValue("--pattern") || "user_owned";
+const rlsOwner = readFlagValue("--owner") || "user_id";
+
+const consumedIndices = new Set();
+for (const flagName of ["--probe", "--rls", "--pattern", "--owner"]) {
+  const idx = args.indexOf(flagName);
+  if (idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith("--")) {
+    consumedIndices.add(idx + 1);
+  }
+}
+const targets = args.filter((a, idx) => !a.startsWith("--") && !consumedIndices.has(idx));
 
 const jsonMode = flags.has("--json");
 const aiFixMode = flags.has("--ai-fix");
@@ -18,13 +33,31 @@ if (flags.has("--help") || flags.has("-h")) {
 Usage:
   npx github:yoyokao228-source/edgekit-audit <fileOrDir...> [--json] [--ai-fix]
   npx github:yoyokao228-source/edgekit-audit --probe <https://your-site.com> [--json]
+  npx github:yoyokao228-source/edgekit-audit --rls public.invoices [--pattern user_owned|multi_tenant_org|public_read_auth_write|immutable_service_only]
   cat supabase/migrations/001.sql | npx github:yoyokao228-source/edgekit-audit
 
 Options:
-  --probe <url>  Audit live HTTPS security headers (HSTS, CSP, nosniff, CORS) & print README badge
-  --json         Output machine-readable JSON report
-  --ai-fix       Opt-in: send findings to EdgeKit Workers AI for a 1st-table fix preview
+  --probe <url>       Audit live HTTPS security headers (HSTS, CSP, nosniff, CORS) & print README badge
+  --rls <table>       Generate Postgres 17+ RLS SQL migration + covering index locally
+  --pattern <name>    RLS template: user_owned (default), multi_tenant_org, public_read_auth_write, immutable_service_only
+  --owner <col>       Owner UUID column name for --rls (default: user_id)
+  --json              Output machine-readable JSON report
+  --ai-fix            Opt-in: send findings to EdgeKit Workers AI for a 1st-table fix preview
 `);
+  process.exit(0);
+}
+
+if (rlsTable) {
+  const sql = generatePostgresRlsSql({
+    tableName: rlsTable,
+    ownerColumn: rlsOwner,
+    pattern: rlsPattern,
+  });
+  if (jsonMode) {
+    console.log(JSON.stringify({ ok: true, tableName: rlsTable, pattern: rlsPattern, sql }, null, 2));
+  } else {
+    console.log(sql);
+  }
   process.exit(0);
 }
 
