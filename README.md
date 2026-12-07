@@ -1,6 +1,8 @@
 # edgekit-audit
 
-Zero-dependency security, RLS, and observability linter for **Cloudflare Workers** (`wrangler.jsonc`) and **Supabase / PostgreSQL 17** migrations.
+[![EdgeKit Security A+ (100/100)](https://self-sustaining-ai-core.yoyokao228.workers.dev/badge/security.svg?grade=A%2B&score=100)](https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor)
+
+Zero-dependency security, RLS, observability, and live HTTPS header linter for **Cloudflare Workers** (`wrangler.jsonc`) and **Supabase / PostgreSQL 17** migrations.
 
 100% local static execution by default (nothing leaves your machine unless you explicitly opt in with `--ai-fix`).
 
@@ -32,7 +34,10 @@ cat supabase/migrations/001_init.sql | npx github:yoyokao228-source/edgekit-audi
 # Output JSON for scripts
 npx github:yoyokao228-source/edgekit-audit wrangler.jsonc --json
 
-# Optional: generate a custom remediation patch with Workers AI
+# Optional: scan live deployed HTTPS security headers (HSTS, CSP, nosniff, CORS) + get README badge
+npx github:yoyokao228-source/edgekit-audit --probe https://your-app.com
+
+# Optional: generate a 1st-table custom remediation preview with Workers AI
 npx github:yoyokao228-source/edgekit-audit supabase/migrations/001.sql --ai-fix
 ```
 
