@@ -6,7 +6,7 @@ Zero-dependency security, RLS, observability, and live HTTPS header linter for *
 
 100% local static execution by default (nothing leaves your machine unless you explicitly opt in with `--ai-fix`).
 
-## What It Catches (15 Automated Production Rules)
+## What It Catches (16 Automated Production Rules)
 
 - **Exposed tables**: `CREATE TABLE` in `public` without `ENABLE ROW LEVEL SECURITY`
 - **Permissive RLS leaks**: `CREATE POLICY` using `USING (true)` / `WITH CHECK (true)` without `TO service_role`
@@ -79,7 +79,11 @@ Add EdgeKit directly into your AI coding assistant's MCP config to run the 15 se
 
 ## Browser Version & Production Fix Templates
 
-- **Free Client-Side Auditor & AI Fix Preview**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor
+- **Free 16-Rule Security Auditor & Live HTTPS Header Probe**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor
+- **Free Postgres 17 RLS & Index Generator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/rls-generator
+- **Free CSP, HSTS & CORS Policy Generator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/csp-generator
+- **Free HMAC-SHA256 Webhook Signature Debugger**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/webhook-debugger
+- **Free AI Agent Token Burn Calculator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/llm-cost-calculator
 - **Postgres RLS & Multi-Tenant Migration Template ($15)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/postgres-rls-multi-tenant-migration-template-for
 - **CI/CD & Cloudflare Workers Observability Checklist ($15)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/ci-cd-cloudflare-workers-observability-checklist
 - **All-in-One Serverless & Supabase Production Bundle ($39)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/all-in-one-serverless-supabase-bundle
