@@ -1,0 +1,13 @@
+name: "EdgeKit Security & RLS Audit"
+description: "Audit wrangler.jsonc and Supabase SQL migrations for missing RLS, security_invoker views, and trace gaps."
+inputs:
+  files:
+    description: "Space-separated files or directories to audit"
+    required: false
+    default: "."
+runs:
+  using: "composite"
+  steps:
+    - name: Run EdgeKit Audit
+      shell: bash
+      run: node "${{ github.action_path }}/bin/edgekit-audit.mjs" ${{ inputs.files }}
