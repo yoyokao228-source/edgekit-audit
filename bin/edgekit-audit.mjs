@@ -5,7 +5,9 @@ import { runLocalSecurityAudit } from "../src/audit.mjs";
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
-const targets = args.filter((a) => !a.startsWith("--"));
+const probeFlagIdx = args.indexOf("--probe");
+const probeUrl = probeFlagIdx !== -1 ? args[probeFlagIdx + 1] : null;
+const targets = args.filter((a, idx) => !a.startsWith("--") && (probeFlagIdx === -1 || idx !== probeFlagIdx + 1));
 
 const jsonMode = flags.has("--json");
 const aiFixMode = flags.has("--ai-fix");
@@ -15,13 +17,39 @@ if (flags.has("--help") || flags.has("-h")) {
 
 Usage:
   npx github:yoyokao228-source/edgekit-audit <fileOrDir...> [--json] [--ai-fix]
+  npx github:yoyokao228-source/edgekit-audit --probe <https://your-site.com> [--json]
   cat supabase/migrations/001.sql | npx github:yoyokao228-source/edgekit-audit
 
 Options:
-  --json     Output machine-readable JSON report
-  --ai-fix   Opt-in: send findings to EdgeKit Workers AI for a tailored SQL/JSONC fix plan
+  --probe <url>  Audit live HTTPS security headers (HSTS, CSP, nosniff, CORS) & print README badge
+  --json         Output machine-readable JSON report
+  --ai-fix       Opt-in: send findings to EdgeKit Workers AI for a 1st-table fix preview
 `);
   process.exit(0);
+}
+
+if (probeUrl) {
+  const res = await fetch("https://self-sustaining-ai-core.yoyokao228.workers.dev/api/v1/probe-url", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: probeUrl }),
+  });
+  const data = await res.json();
+  if (jsonMode) {
+    console.log(JSON.stringify(data, null, 2));
+  } else if (!data.ok) {
+    console.error("Live Header Probe Error:", data.error || res.status);
+    process.exit(2);
+  } else {
+    console.log(`\n${data.targetHost} — Security Grade: ${data.grade} (${data.score}/100 · HTTP ${data.statusCode})\n`);
+    for (const f of data.findings) {
+      console.log(`[${f.severity.toUpperCase()}] ${f.header}: ${f.detail}\n  -> ${f.recommendation}`);
+    }
+    if (data.badgeMarkdown) {
+      console.log("\nREADME Badge Markdown:\n" + data.badgeMarkdown + "\n");
+    }
+  }
+  process.exit(data.score < 60 ? 1 : 0);
 }
 
 function collectFiles(entryPath) {
@@ -54,7 +82,7 @@ if (targets.length > 0) {
 } else if (!process.stdin.isTTY) {
   content = fs.readFileSync(0, "utf8");
 } else {
-  console.error("Pass one or more files/directories, or pipe input via stdin. Try --help.");
+  console.error("Pass files/directories, --probe <https-url>, or pipe stdin. Try --help.");
   process.exit(2);
 }
 
@@ -91,7 +119,7 @@ if (jsonMode) {
     console.log("\n--- AI Tailored Fix Plan ---\n" + aiFixPlan);
   }
   console.log(
-    "\nBrowser AI Fixer & Production Kits: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor\n",
+    "\nBrowser AI Fixer, Live Header Probe & .zip Production Kits: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor\n",
   );
 }
 
