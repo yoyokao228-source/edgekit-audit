@@ -4,22 +4,27 @@ Zero-dependency security, RLS, and observability linter for **Cloudflare Workers
 
 100% local static execution by default (nothing leaves your machine unless you explicitly opt in with `--ai-fix`).
 
-## What It Catches
+## What It Catches (15 Automated Production Rules)
 
 - **Exposed tables**: `CREATE TABLE` in `public` without `ENABLE ROW LEVEL SECURITY`
+- **Permissive RLS leaks**: `CREATE POLICY` using `USING (true)` / `WITH CHECK (true)` without `TO service_role`
+- **Broad public grants**: `GRANT ALL ... TO anon` or `public`
 - **Silent RLS bypass**: `CREATE VIEW` missing `WITH (security_invoker = true)` (Postgres 15+)
 - **Trigger hijack risk**: `SECURITY DEFINER` functions without `SET search_path = ''`
 - **Privilege escalation**: Policies relying on user-editable `user_metadata` or deprecated `auth.role()`
 - **Performance locks**: Foreign key `REFERENCES` columns missing covering B-tree indexes
-- **Telemetry blind spots**: `wrangler.jsonc` missing `nodejs_compat`, `observability.enabled`, or `observability.traces.enabled`
-- **Hardcoded secrets**: `sk-`, `sb_secret_`, `ghp_`, and Google `AIza` keys before commit
-- **Agents SDK traps**: `experimentalDecorators` breaking `@callable()` RPC methods
+- **Frontend secret leaks**: `NEXT_PUBLIC_*_SERVICE_ROLE`, `VITE_*_SERVICE_ROLE`, or `supabase.auth.admin` in client code
+- **Hardcoded secrets**: `sk-`, `sb_secret_`, `ghp_`, `github_pat_`, and Google `AIza` keys before commit
+- **Telemetry & runtime traps**: Missing `nodejs_compat`, `observability.traces.enabled`, Durable Objects `migrations`, stale `compatibility_date` (`< 2025`), `experimentalDecorators`, or unbounded `fetch()` without `AbortSignal.timeout()`
 
 ## Quick Start (Zero Setup)
 
 ```bash
 # Audit files directly via npx (Node 18+)
 npx github:yoyokao228-source/edgekit-audit wrangler.jsonc supabase/migrations/
+
+# Test right now against the included vulnerable examples:
+npx github:yoyokao228-source/edgekit-audit examples/
 
 # Or pipe via stdin
 cat supabase/migrations/001_init.sql | npx github:yoyokao228-source/edgekit-audit
