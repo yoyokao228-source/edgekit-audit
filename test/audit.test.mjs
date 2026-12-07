@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { runLocalSecurityAudit } from "../src/audit.mjs";
+import { generatePostgresRlsSql, runLocalSecurityAudit } from "../src/audit.mjs";
 
 test("flags missing RLS, permissive USING (true) policy, security_invoker views, and FK index gaps", () => {
   const result = runLocalSecurityAudit(`
@@ -63,4 +63,22 @@ test("passes hardened SQL & wrangler configuration", () => {
 
   assert.equal(result.riskLevel, "pass");
   assert.equal(result.score, 100);
+});
+
+test("generates Postgres 17 InitPlan RLS SQL and index for multi_tenant_org and user_owned", () => {
+  const userSql = generatePostgresRlsSql({
+    tableName: "public.invoices",
+    ownerColumn: "account_id",
+    pattern: "user_owned",
+  });
+  assert.ok(userSql.includes("ENABLE ROW LEVEL SECURITY"));
+  assert.ok(userSql.includes("(SELECT auth.uid()) = account_id"));
+  assert.ok(userSql.includes("idx_invoices_account_id"));
+
+  const orgSql = generatePostgresRlsSql({
+    tableName: "projects",
+    pattern: "multi_tenant_org",
+  });
+  assert.ok(orgSql.includes("ON public.projects"));
+  assert.ok(orgSql.includes("organization_members"));
 });
