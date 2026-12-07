@@ -11,12 +11,13 @@ function readFlagValue(flagName) {
 }
 
 const probeUrl = readFlagValue("--probe");
+const aiReadinessUrl = readFlagValue("--ai-readiness");
 const rlsTable = readFlagValue("--rls");
 const rlsPattern = readFlagValue("--pattern") || "user_owned";
 const rlsOwner = readFlagValue("--owner") || "user_id";
 
 const consumedIndices = new Set();
-for (const flagName of ["--probe", "--rls", "--pattern", "--owner"]) {
+for (const flagName of ["--probe", "--ai-readiness", "--rls", "--pattern", "--owner"]) {
   const idx = args.indexOf(flagName);
   if (idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith("--")) {
     consumedIndices.add(idx + 1);
@@ -33,18 +34,44 @@ if (flags.has("--help") || flags.has("-h")) {
 Usage:
   npx github:yoyokao228-source/edgekit-audit <fileOrDir...> [--json] [--ai-fix]
   npx github:yoyokao228-source/edgekit-audit --probe <https://your-site.com> [--json]
+  npx github:yoyokao228-source/edgekit-audit --ai-readiness <https://your-site.com> [--json]
   npx github:yoyokao228-source/edgekit-audit --rls public.invoices [--pattern user_owned|multi_tenant_org|public_read_auth_write|immutable_service_only]
   cat supabase/migrations/001.sql | npx github:yoyokao228-source/edgekit-audit
 
 Options:
-  --probe <url>       Audit live HTTPS security headers (HSTS, CSP, nosniff, CORS) & print README badge
-  --rls <table>       Generate Postgres 17+ RLS SQL migration + covering index locally
-  --pattern <name>    RLS template: user_owned (default), multi_tenant_org, public_read_auth_write, immutable_service_only
-  --owner <col>       Owner UUID column name for --rls (default: user_id)
-  --json              Output machine-readable JSON report
-  --ai-fix            Opt-in: send findings to EdgeKit Workers AI for a 1st-table fix preview
+  --probe <url>         Audit live HTTPS security headers (HSTS, CSP, nosniff, CORS) & print README badge
+  --ai-readiness <url>  Scan /llms.txt, robots.txt AI crawler rules, /mcp & exposed /.env or /.git leaks
+  --rls <table>         Generate Postgres 17+ RLS SQL migration + covering index locally
+  --pattern <name>      RLS template: user_owned (default), multi_tenant_org, public_read_auth_write, immutable_service_only
+  --owner <col>         Owner UUID column name for --rls (default: user_id)
+  --json                Output machine-readable JSON report
+  --ai-fix              Opt-in: send findings to EdgeKit Workers AI for a 1st-table fix preview
 `);
   process.exit(0);
+}
+
+if (aiReadinessUrl) {
+  const res = await fetch("https://self-sustaining-ai-core.yoyokao228.workers.dev/api/v1/probe-ai-readiness", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: aiReadinessUrl }),
+  });
+  const data = await res.json();
+  if (jsonMode) {
+    console.log(JSON.stringify(data, null, 2));
+  } else if (!data.ok) {
+    console.error("AI Readiness Probe Error:", data.error || res.status);
+    process.exit(2);
+  } else {
+    console.log(`\n${data.targetHost} — AI Readiness Grade: ${data.grade} (${data.score}/100)\n`);
+    for (const c of data.checks || []) {
+      console.log(`[${c.passed ? "PASS" : "ISSUE"}] ${c.path} (${c.status}): ${c.detail}`);
+    }
+    if (data.badgeMarkdown) {
+      console.log("\nREADME Badge Markdown:\n" + data.badgeMarkdown + "\n");
+    }
+  }
+  process.exit(data.score < 50 ? 1 : 0);
 }
 
 if (rlsTable) {
