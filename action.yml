@@ -1,5 +1,5 @@
 name: "EdgeKit Security, RLS & Header Audit"
-description: "Audit wrangler.jsonc, Supabase SQL migrations, or live HTTPS security headers in CI."
+description: "Audit wrangler.jsonc, Supabase SQL migrations, HTTPS headers, and AI readiness in CI with PR summaries."
 inputs:
   files:
     description: "Space-separated files or directories to audit"
@@ -9,13 +9,42 @@ inputs:
     description: "Optional live https:// URL to scan HSTS, CSP, nosniff, and CORS headers"
     required: false
     default: ""
+  ai_readiness_url:
+    description: "Optional live https:// URL to check /llms.txt, robots.txt, /mcp, and /.env exposure"
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
     - name: Run EdgeKit File Audit
       shell: bash
-      run: node "${{ github.action_path }}/bin/edgekit-audit.mjs" ${{ inputs.files }}
+      run: |
+        {
+          echo "### EdgeKit Security Audit Report"
+          echo '```'
+          node "${{ github.action_path }}/bin/edgekit-audit.mjs" ${{ inputs.files }}
+          status=$?
+          echo '```'
+          echo "- Browser Auditor & Live Probe: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor"
+          exit $status
+        } >> "$GITHUB_STEP_SUMMARY" || node "${{ github.action_path }}/bin/edgekit-audit.mjs" ${{ inputs.files }}
     - name: Run Live HTTPS Header Probe (Optional)
       if: ${{ inputs.probe_url != '' }}
       shell: bash
-      run: node "${{ github.action_path }}/bin/edgekit-audit.mjs" --probe "${{ inputs.probe_url }}"
+      run: |
+        {
+          echo "### Live HTTPS Header Grade"
+          echo '```'
+          node "${{ github.action_path }}/bin/edgekit-audit.mjs" --probe "${{ inputs.probe_url }}"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+    - name: Run AI Readiness & Secret Exposure Probe (Optional)
+      if: ${{ inputs.ai_readiness_url != '' }}
+      shell: bash
+      run: |
+        {
+          echo "### AI Agent Readiness & Dotfile Leak Check"
+          echo '```'
+          node "${{ github.action_path }}/bin/edgekit-audit.mjs" --ai-readiness "${{ inputs.ai_readiness_url }}"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
