@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.yoyokao228-source/edgekit-security-auditor",
+  "title": "EdgeKit Security, RLS & FinOps MCP",
+  "description": "22-rule Cloudflare Workers & Supabase Postgres 17 security auditor, live HTTPS header grader, InitPlan RLS SQL generator, CSP/CORS builder, and AI FinOps estimator.",
+  "version": "1.2.0",
+  "repository": {
+    "url": "https://github.com/yoyokao228-source/edgekit-audit",
+    "source": "github"
+  },
+  "websiteUrl": "https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://self-sustaining-ai-core.yoyokao228.workers.dev/mcp"
+    }
+  ]
+}
