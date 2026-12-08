@@ -227,6 +227,24 @@ export function runLocalSecurityAudit(rawInput) {
     });
   }
 
+  if (
+    (lower.includes("/webhook") || lower.includes("webhooks")) &&
+    lower.includes("request.json") &&
+    !lower.includes("timingsafe") &&
+    !lower.includes("hmac") &&
+    !lower.includes("stripe-signature") &&
+    !lower.includes("x-signature") &&
+    !lower.includes("x-hub-signature")
+  ) {
+    workerHits++;
+    findings.push({
+      severity: "crit",
+      code: "UNVERIFIED_WEBHOOK_HANDLER",
+      title: "Webhook handler parses JSON without HMAC signature verification",
+      fix: "Read raw request.text() first and verify HMAC-SHA256 with constant-time comparison.",
+    });
+  }
+
   let penalty = 0;
   for (const f of findings) {
     penalty += f.severity === "crit" ? 25 : f.severity === "warn" ? 10 : 0;
@@ -237,7 +255,7 @@ export function runLocalSecurityAudit(rawInput) {
       severity: "ok",
       code: "PASS",
       title: "No common misconfigurations detected",
-      fix: "Your snippet passed all 16 automated static rules.",
+      fix: "Your snippet passed all 17 automated static rules.",
     });
   }
 
