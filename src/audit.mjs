@@ -190,6 +190,22 @@ export function runLocalSecurityAudit(rawInput) {
         fix: "Replace with policy target roles (TO authenticated / TO anon).",
       });
     }
+    if (
+      lower.includes("create policy") &&
+      /\bauth\.(?:uid|jwt)\s*\(/i.test(raw) &&
+      !/\(\s*select\s+auth\.(?:uid|jwt)\s*\(/i.test(raw)
+    ) {
+      sqlHits++;
+      findings.push({
+        severity: "warn",
+        code: "UNWRAP_AUTH_UID_INITPLAN",
+        title: "Unwrapped auth.uid() / auth.jwt() inside RLS policy hurts Postgres InitPlan caching",
+        fix: "Wrap auth.uid() inside (select auth.uid()) so Postgres evaluates it once per statement instead of per-row.",
+      });
+      patches.push(
+        "-- Cache RLS auth context once per query via Postgres InitPlan:\n-- USING ((select auth.uid()) = user_id)",
+      );
+    }
     if (lower.includes("references") && !lower.includes("create index")) {
       sqlHits++;
       findings.push({
@@ -245,6 +261,38 @@ export function runLocalSecurityAudit(rawInput) {
     });
   }
 
+  if (
+    (/\bai\.run\s*\(/i.test(raw) || /\b(?:generateText|streamText)\s*\(/i.test(raw)) &&
+    !lower.includes("max_tokens") &&
+    !lower.includes("maxoutputtokens")
+  ) {
+    workerHits++;
+    findings.push({
+      severity: "warn",
+      code: "AI_CALL_MISSING_MAX_TOKENS",
+      title: "LLM invocation missing max_tokens / maxOutputTokens budget guard",
+      fix: "Set an explicit max_tokens / maxOutputTokens cap plus daily spend circuit breakers.",
+    });
+  }
+
+  if (
+    lower.includes("auth.getsession(") &&
+    !lower.includes("getuser(") &&
+    !lower.includes("getclaims(") &&
+    (lower.includes("createserverclient") ||
+      lower.includes("cookies") ||
+      lower.includes("request") ||
+      lower.includes("export default"))
+  ) {
+    workerHits++;
+    findings.push({
+      severity: "crit",
+      code: "UNSAFE_AUTH_GET_SESSION_SERVER",
+      title: "Server code trusts supabase.auth.getSession() without getUser() / getClaims()",
+      fix: "getSession() reads unverified storage cookies on the server; validate sessions with supabase.auth.getUser() or getClaims().",
+    });
+  }
+
   let penalty = 0;
   for (const f of findings) {
     penalty += f.severity === "crit" ? 25 : f.severity === "warn" ? 10 : 0;
@@ -255,7 +303,7 @@ export function runLocalSecurityAudit(rawInput) {
       severity: "ok",
       code: "PASS",
       title: "No common misconfigurations detected",
-      fix: "Your snippet passed all 17 automated static rules.",
+      fix: "Your snippet passed all 22 automated static rules.",
     });
   }
 
