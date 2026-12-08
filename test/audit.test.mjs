@@ -36,12 +36,13 @@ test("flags missing nodejs_compat, stale compatibility_date, DO missing migratio
 });
 
 test("flags NEXT_PUBLIC service role leak, unbounded fetch, wildcard CORS, and unverified webhook", () => {
-  const result = runLocalSecurityAudit(`
+    const result = runLocalSecurityAudit(`
     const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE;
     await fetch("https://api.example.com/data");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     if (url.pathname === "/webhooks/stripe") { const body = await request.json(); }
+    await env.AI.run("@cf/meta/llama", { prompt: "hello" });
   `);
 
   assert.equal(result.riskLevel, "critical");
@@ -50,6 +51,23 @@ test("flags NEXT_PUBLIC service role leak, unbounded fetch, wildcard CORS, and u
   assert.ok(codes.includes("UNBOUNDED_FETCH_NO_TIMEOUT"));
   assert.ok(codes.includes("CORS_WILDCARD_CREDENTIALS"));
   assert.ok(codes.includes("UNVERIFIED_WEBHOOK_HANDLER"));
+  assert.ok(codes.includes("AI_CALL_MISSING_MAX_TOKENS"));
+});
+
+test("flags unwrapped auth.uid() InitPlan in RLS policies and server-side getSession()", () => {
+  const result = runLocalSecurityAudit(`
+    create policy "slow_rls" on public.notes for select to authenticated using (auth.uid() = user_id);
+    export default async function handler(request) {
+      const { data } = await supabase.auth.getSession();
+      return data;
+    }
+  `);
+
+  assert.equal(result.riskLevel, "critical");
+  const codes = result.findings.map((f) => f.code);
+  assert.ok(codes.includes("UNWRAP_AUTH_UID_INITPLAN"));
+  assert.ok(codes.includes("UNSAFE_AUTH_GET_SESSION_SERVER"));
+  assert.ok(result.starterPatch.includes("(select auth.uid())"));
 });
 
 test("passes hardened SQL & wrangler configuration", () => {
