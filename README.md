@@ -95,3 +95,13 @@ Add EdgeKit directly into your AI coding assistant's MCP config to run the 22 se
 - **Postgres RLS & Multi-Tenant Migration Template ($15)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/postgres-rls-multi-tenant-migration-template-for
 - **CI/CD & Cloudflare Workers Observability Checklist ($15)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/ci-cd-cloudflare-workers-observability-checklist
 - **All-in-One Serverless & Supabase Production Bundle ($39)**: https://self-sustaining-ai-core.yoyokao228.workers.dev/products/all-in-one-serverless-supabase-bundle
+
+## Companion Free Local-First Tools (Zero Signup · Browser + Offline)
+
+Need local-first developer utilities outside Workers & SQL? Try the live web versions free (no account required):
+
+- **[PayOnce Invoice Studio](https://payonce-invoice.yoyokao228.workers.dev)** — Offline-capable PDF invoice generator, ISO QR payment codes & freelance contract templates ([Pro Offline .zip $9](https://yoyokao.gumroad.com/l/jllhp))
+- **[RedactShield Studio](https://redactshield.yoyokao228.workers.dev)** — Client-side pixel-destructive image redactor, PNG/JPEG EXIF scrubber & log secret sanitizer ([Pro + Batch CLI $9](https://yoyokao.gumroad.com/l/hrrbs))
+- **[SpriteFX Studio](https://spritefx-studio.yoyokao228.workers.dev)** — Procedural pixel VFX sprite sheet, Godot 4 `.tres` & 16-bit chiptune WAV SFX generator ([Pro + Batch CLI $9](https://yoyokao.gumroad.com/l/lxdobk))
+- **Free CLI Hub**: [`yoyokao228-source/indie-local-tools-cli`](https://github.com/yoyokao228-source/indie-local-tools-cli)
+- **3-in-1 Indie Studio Bundle**: `$14` with code [`BUNDLE14`](https://yoyokao.gumroad.com/l/kgyxn/BUNDLE14) (or **first 3 users 100% free** with code [`FIRST3FREE`](https://yoyokao.gumroad.com/l/kgyxn/FIRST3FREE))
