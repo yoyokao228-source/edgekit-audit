@@ -35,12 +35,13 @@ test("flags missing nodejs_compat, stale compatibility_date, DO missing migratio
   assert.ok(codes.includes("OBSERVABILITY_DISABLED"));
 });
 
-test("flags NEXT_PUBLIC service role leak, unbounded fetch, and wildcard CORS with credentials", () => {
+test("flags NEXT_PUBLIC service role leak, unbounded fetch, wildcard CORS, and unverified webhook", () => {
   const result = runLocalSecurityAudit(`
     const key = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE;
     await fetch("https://api.example.com/data");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Credentials", "true");
+    if (url.pathname === "/webhooks/stripe") { const body = await request.json(); }
   `);
 
   assert.equal(result.riskLevel, "critical");
@@ -48,6 +49,7 @@ test("flags NEXT_PUBLIC service role leak, unbounded fetch, and wildcard CORS wi
   assert.ok(codes.includes("CLIENT_EXPOSED_SERVICE_ROLE"));
   assert.ok(codes.includes("UNBOUNDED_FETCH_NO_TIMEOUT"));
   assert.ok(codes.includes("CORS_WILDCARD_CREDENTIALS"));
+  assert.ok(codes.includes("UNVERIFIED_WEBHOOK_HANDLER"));
 });
 
 test("passes hardened SQL & wrangler configuration", () => {
