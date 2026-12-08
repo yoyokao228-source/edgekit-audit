@@ -6,18 +6,21 @@ Zero-dependency security, RLS, observability, and live HTTPS header linter for *
 
 100% local static execution by default (nothing leaves your machine unless you explicitly opt in with `--ai-fix`).
 
-## What It Catches (17 Automated Production Rules)
+## What It Catches (22 Automated Production Rules)
 
 - **Exposed tables**: `CREATE TABLE` in `public` without `ENABLE ROW LEVEL SECURITY`
 - **Permissive RLS leaks**: `CREATE POLICY` using `USING (true)` / `WITH CHECK (true)` without `TO service_role`
+- **RLS InitPlan bottleneck**: Unwrapped `auth.uid()` / `auth.jwt()` inside `CREATE POLICY` instead of `(select auth.uid())`
 - **Broad public grants**: `GRANT ALL ... TO anon` or `public`
 - **Silent RLS bypass**: `CREATE VIEW` missing `WITH (security_invoker = true)` (Postgres 15+)
 - **Trigger hijack risk**: `SECURITY DEFINER` functions without `SET search_path = ''`
 - **Privilege escalation**: Policies relying on user-editable `user_metadata` or deprecated `auth.role()`
+- **Unverified server sessions**: `supabase.auth.getSession()` in server/Worker code instead of `getUser()` / `getClaims()`
 - **Performance locks**: Foreign key `REFERENCES` columns missing covering B-tree indexes
 - **Frontend secret leaks**: `NEXT_PUBLIC_*_SERVICE_ROLE`, `VITE_*_SERVICE_ROLE`, or `supabase.auth.admin` in client code
 - **Hardcoded secrets**: `sk-`, `sb_secret_`, `ghp_`, `github_pat_`, and Google `AIza` keys before commit
 - **Unverified webhooks**: `/webhooks/` POST handlers parsing `request.json()` without HMAC / `timingSafeEqual` verification
+- **Uncapped LLM spend**: `AI.run()` / `generateText()` / `streamText()` calls missing `max_tokens` / `maxOutputTokens` budget guard
 - **Telemetry & runtime traps**: Missing `nodejs_compat`, `observability.traces.enabled`, Durable Objects `migrations`, stale `compatibility_date` (`< 2025`), `experimentalDecorators`, or unbounded `fetch()` without `AbortSignal.timeout()`
 
 ## Quick Start (Zero Setup)
@@ -69,7 +72,7 @@ jobs:
 
 ## Remote MCP Server (Cursor / Claude Code / Antigravity)
 
-Add EdgeKit directly into your AI coding assistant's MCP config to run the 15 security rules or live HTTPS header audits before shipping:
+Add EdgeKit directly into your AI coding assistant's MCP config to run the 22 security rules or live HTTPS header audits before shipping:
 
 ```json
 {
@@ -83,7 +86,7 @@ Add EdgeKit directly into your AI coding assistant's MCP config to run the 15 se
 
 ## Browser Version & Production Fix Templates
 
-- **Free 16-Rule Security Auditor & Live HTTPS Header Probe**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor
+- **Free 22-Rule Security Auditor & Live HTTPS Header Probe**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/config-auditor
 - **Free Postgres 17 RLS & Index Generator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/rls-generator
 - **Free CSP, HSTS & CORS Policy Generator**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/csp-generator
 - **Free HMAC-SHA256 Webhook Signature Debugger**: https://self-sustaining-ai-core.yoyokao228.workers.dev/tools/webhook-debugger
