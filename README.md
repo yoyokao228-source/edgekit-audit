@@ -6,7 +6,7 @@ Zero-dependency security, RLS, observability, and live HTTPS header linter for *
 
 100% local static execution by default (nothing leaves your machine unless you explicitly opt in with `--ai-fix`).
 
-## What It Catches (16 Automated Production Rules)
+## What It Catches (17 Automated Production Rules)
 
 - **Exposed tables**: `CREATE TABLE` in `public` without `ENABLE ROW LEVEL SECURITY`
 - **Permissive RLS leaks**: `CREATE POLICY` using `USING (true)` / `WITH CHECK (true)` without `TO service_role`
@@ -17,6 +17,7 @@ Zero-dependency security, RLS, observability, and live HTTPS header linter for *
 - **Performance locks**: Foreign key `REFERENCES` columns missing covering B-tree indexes
 - **Frontend secret leaks**: `NEXT_PUBLIC_*_SERVICE_ROLE`, `VITE_*_SERVICE_ROLE`, or `supabase.auth.admin` in client code
 - **Hardcoded secrets**: `sk-`, `sb_secret_`, `ghp_`, `github_pat_`, and Google `AIza` keys before commit
+- **Unverified webhooks**: `/webhooks/` POST handlers parsing `request.json()` without HMAC / `timingSafeEqual` verification
 - **Telemetry & runtime traps**: Missing `nodejs_compat`, `observability.traces.enabled`, Durable Objects `migrations`, stale `compatibility_date` (`< 2025`), `experimentalDecorators`, or unbounded `fetch()` without `AbortSignal.timeout()`
 
 ## Quick Start (Zero Setup)
